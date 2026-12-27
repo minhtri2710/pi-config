@@ -340,6 +340,33 @@ test("the autocomplete editor hook opens the menu for a slash at the start of a 
 	}
 });
 
+test("the editor installed at any session start recalls the session's prompts with Up", async () => {
+	const sessionManager = SessionManager.inMemory(process.cwd());
+	for (const text of ["first", "second", "third", "second"]) sessionManager.appendMessage({ role: "user", content: [{ type: "text", text }], timestamp: Date.now() });
+	const install = async (existing?: (...args: any[]) => any) => {
+		const { pi, handlers } = createFakePi();
+		skillsCatalog(pi);
+		let factory: any;
+		const ui: any = { addAutocompleteProvider() {}, getEditorComponent: () => existing, setEditorComponent: (next: any) => { factory = next; } };
+		await handlers.get("session_start")![0]({ type: "session_start", reason: "reload" }, { sessionManager, ui });
+		return factory({ terminal: { rows: 24 }, requestRender() {} }, { borderColor: (value: string) => value, selectList: {} }, new KeybindingsManager(TUI_KEYBINDINGS));
+	};
+	const recalled = (editor: any) => Array.from({ length: 4 }, () => { editor.handleInput("\u001b[A"); return editor.getText(); });
+	const expected = ["second", "third", "first", "first"];
+
+	// After /reload, /resume and a /config reload Pi adds nothing to the new editor.
+	const own = await install();
+	assert.deepEqual(recalled(own), expected);
+
+	// At a plain start Pi then adds the session's prompts itself.
+	const started = await install();
+	for (const text of ["first", "second", "third", "second"]) started.addToHistory(text);
+	assert.deepEqual(recalled(started), expected);
+
+	// An editor another extension made first is new as well.
+	assert.deepEqual(recalled(await install((tui, theme, keybindings) => new CustomEditor(tui, theme, keybindings))), expected);
+});
+
 /** A catalog whose session has no skill slash commands (enableSkillCommands: false) and one indexed skill, `security-audit`. */
 async function indexedSkill(directory: string) {
 	const filePath = join(directory, "SKILL.md");

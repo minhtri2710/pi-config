@@ -33,12 +33,19 @@ function findSlashToken(text: string) {
 	return { token, index };
 }
 
-function installSkillsAutocompleteEditor(ui: ExtensionUIContext) {
+function installSkillsAutocompleteEditor(ui: ExtensionUIContext, sessionManager: ExtensionContext["sessionManager"]) {
 	const existingFactory = ui.getEditorComponent();
 	ui.setEditorComponent((tui, theme, keybindings) => {
 		const base: EditorComponent = existingFactory
 			? existingFactory(tui, theme, keybindings)
 			: new CustomEditor(tui, theme, keybindings);
+		// Pi adds the session's prompts only when it renders the session: after a reload or a session switch that was
+		// before this editor existed. Added as Pi adds them, so its own later adds move nothing.
+		for (const entry of sessionManager.buildContextEntries()) {
+			if (entry.type !== "message" || entry.message.role !== "user") continue;
+			const { content } = entry.message;
+			base.addToHistory?.(typeof content === "string" ? content : content.flatMap((part) => part.type === "text" ? [part.text] : []).join(""));
+		}
 		// An editor from another extension may lack Pi's autocomplete methods: it stays as it is.
 		if (!isAutocompleteEditor(base)) return base;
 		const editor = base;
@@ -156,7 +163,7 @@ export default function skillsCatalog(pi: ExtensionAPI) {
 				return { lines: newLines, cursorLine, cursorCol: start + completed.length + separator.length };
 			},
 		}));
-		installSkillsAutocompleteEditor(ctx.ui);
+		installSkillsAutocompleteEditor(ctx.ui, ctx.sessionManager);
 		autocompleteEditorInstalled = true;
 	});
 
