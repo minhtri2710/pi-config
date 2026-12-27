@@ -45,7 +45,8 @@ function installSkillsAutocompleteEditor(ui: ExtensionUIContext, sessionManager:
 		for (const entry of sessionManager.buildContextEntries()) {
 			if (entry.type !== "message" || entry.message.role !== "user") continue;
 			const { content } = entry.message;
-			base.addToHistory?.(typeof content === "string" ? content : content.flatMap((part) => part.type === "text" ? [part.text] : []).join(""));
+			// A session file may hold a message without content, which Pi draws as none.
+			base.addToHistory?.(typeof content === "string" ? content : (content ?? []).flatMap((part) => part.type === "text" ? [part.text] : []).join(""));
 		}
 		// An editor from another extension may lack Pi's autocomplete methods: it stays as it is.
 		if (!isAutocompleteEditor(base)) return base;

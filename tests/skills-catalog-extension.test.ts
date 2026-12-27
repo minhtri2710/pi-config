@@ -368,6 +368,32 @@ test("the editor installed at any session start recalls the session's prompts wi
 	assert.deepEqual(recalled(await install((tui, theme, keybindings) => new CustomEditor(tui, theme, keybindings))), expected);
 });
 
+test("a stored user message without content, or a text part without text, is skipped by the editor's recall", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "pi-skills-history-test-"));
+	try {
+		const file = join(directory, "session.jsonl");
+		const messages = [
+			{ role: "user", content: "first", timestamp: 1 },
+			{ role: "user", timestamp: 2 },
+			{ role: "user", content: null, timestamp: 3 },
+			{ role: "user", content: [{ type: "text" }], timestamp: 4 },
+			{ role: "user", content: [{ type: "text" }, { type: "text", text: "second" }], timestamp: 5 },
+		];
+		const at = new Date().toISOString();
+		const lines = [{ type: "session", version: 3, id: "history", timestamp: at, cwd: directory }, ...messages.map((message, index) => ({ type: "message", id: "m" + index, parentId: index ? "m" + (index - 1) : null, timestamp: at, message }))];
+		await writeFile(file, lines.map((line) => JSON.stringify(line)).join("\n") + "\n");
+		const { pi, handlers } = createFakePi();
+		skillsCatalog(pi);
+		let factory: any;
+		const ui: any = { addAutocompleteProvider() {}, getEditorComponent: () => undefined, setEditorComponent: (next: any) => { factory = next; } };
+		await handlers.get("session_start")![0]({ type: "session_start", reason: "resume" }, { sessionManager: SessionManager.open(file), ui });
+		const editor = factory({ terminal: { rows: 24 }, requestRender() {} }, { borderColor: (value: string) => value, selectList: {} }, new KeybindingsManager(TUI_KEYBINDINGS));
+		assert.deepEqual(Array.from({ length: 3 }, () => { editor.handleInput("\u001b[A"); return editor.getText(); }), ["second", "first", "first"]);
+	} finally {
+		await rm(directory, { recursive: true, force: true });
+	}
+});
+
 /** A catalog whose session has no skill slash commands (enableSkillCommands: false) and one indexed skill, `security-audit`. */
 async function indexedSkill(directory: string) {
 	const filePath = join(directory, "SKILL.md");
