@@ -38,7 +38,8 @@ function installSkillsAutocompleteEditor(ui: ExtensionUIContext, sessionManager:
 	ui.setEditorComponent((tui, theme, keybindings) => {
 		const base: EditorComponent = existingFactory
 			? existingFactory(tui, theme, keybindings)
-			: new CustomEditor(tui, theme, keybindings);
+			// As Pi's own editor: the working status shows in its top border.
+			: new CustomEditor(tui, theme, keybindings, { embedWorkingStatus: true });
 		// Pi adds the session's prompts only when it renders the session: after a reload or a session switch that was
 		// before this editor existed. Added as Pi adds them, so its own later adds move nothing.
 		for (const entry of sessionManager.buildContextEntries()) {

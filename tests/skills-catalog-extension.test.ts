@@ -340,7 +340,7 @@ test("the autocomplete editor hook opens the menu for a slash at the start of a 
 	}
 });
 
-test("the editor installed at any session start recalls the session's prompts with Up", async () => {
+test("the editor installed at any session start recalls the session's prompts with Up and keeps the working status in its border", async () => {
 	const sessionManager = SessionManager.inMemory(process.cwd());
 	for (const text of ["first", "second", "third", "second"]) sessionManager.appendMessage({ role: "user", content: [{ type: "text", text }], timestamp: Date.now() });
 	const install = async (existing?: (...args: any[]) => any) => {
@@ -357,6 +357,7 @@ test("the editor installed at any session start recalls the session's prompts wi
 	// After /reload, /resume and a /config reload Pi adds nothing to the new editor.
 	const own = await install();
 	assert.deepEqual(recalled(own), expected);
+	assert.equal(own.embedWorkingStatus, true);
 
 	// At a plain start Pi then adds the session's prompts itself.
 	const started = await install();
