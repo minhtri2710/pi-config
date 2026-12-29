@@ -41,6 +41,16 @@ test("a long pasted prompt is matched in time that grows with its length, not it
 	assert.ok(process.cpuUsage(started).user < 10_000_000);
 });
 
+test("a long prompt is checked against many tied skills without reading each description again for every word", () => {
+	const description = "Audit code for security vulnerabilities " + Array.from({ length: 200 }, (_, index) => "d" + index).join(" ");
+	const catalog = Array.from({ length: 100 }, (_, index) => ({ name: "security-audit-" + index, description }));
+	// Both name words are in the prompt but never close together, so every window of every skill is tried.
+	const filler = Array.from({ length: 10_000 }, (_, index) => "w" + index.toString(36)).join(" ");
+	const started = process.cpuUsage();
+	assert.equal(findAutoloadSkill(`security ${filler} audit`, catalog), undefined);
+	assert.ok(process.cpuUsage(started).user < 2_000_000);
+});
+
 test("small words do not match a skill, a real two-term match still does", () => {
 	const git = [{ name: "git-commit", description: "Commit staged changes in git with a good message" }];
 	// "commit" is a name hit; the small word "in" also appears in the description but must not count as a second term.

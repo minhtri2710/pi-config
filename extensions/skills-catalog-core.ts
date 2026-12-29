@@ -48,7 +48,8 @@ function singulars(term: string) {
 	return [term, term.slice(0, -1), ...(term.endsWith("ies") ? [`${term.slice(0, -3)}y`] : term.endsWith("es") ? [term.slice(0, -2)] : [])];
 }
 
-export function matchSkills<T extends SkillInfo>(query: string, skills: readonly T[]) {
+/** The query's distinct terms, each as its possible spellings. */
+function termsOfQuery(query: string) {
 	// A single letter says nothing about which skill is meant; two letters may (ui, qa, pr).
 	const queryTerms: string[][] = [], known = new Set<string>();
 	for (const term of tokenize(query)) {
@@ -59,14 +60,25 @@ export function matchSkills<T extends SkillInfo>(query: string, skills: readonly
 		queryTerms.push(spellings);
 		for (const spelling of spellings) known.add(spelling);
 	}
+	return queryTerms;
+}
+
+function termsOfSkill(skill: SkillInfo) {
+	return { name: new Set(tokenize(skill.name).flatMap(singulars)), description: new Set(tokenize(skill.description).flatMap(singulars)) };
+}
+
+function countMatches(queryTerms: readonly string[][], terms: ReturnType<typeof termsOfSkill>) {
+	const matched = queryTerms.filter((spellings) => spellings.some((term) => terms.name.has(term) || terms.description.has(term)));
+	const nameMatches = matched.filter((spellings) => spellings.some((term) => terms.name.has(term))).length;
+	return { matchedTerms: matched.length, nameMatches };
+}
+
+export function matchSkills<T extends SkillInfo>(query: string, skills: readonly T[]) {
+	const queryTerms = termsOfQuery(query);
 	if (queryTerms.length === 0) return [];
 	return skills.map((skill) => {
-		const nameTerms = new Set(tokenize(skill.name).flatMap(singulars));
-		const descriptionTerms = new Set(tokenize(skill.description).flatMap(singulars));
-		const matchedTerms = queryTerms.filter((spellings) => spellings.some((term) => nameTerms.has(term) || descriptionTerms.has(term)));
-		const nameMatches = matchedTerms.filter((spellings) => spellings.some((term) => nameTerms.has(term))).length;
-		const score = matchedTerms.length + nameMatches * 2;
-		return { skill, score, matchedTerms: matchedTerms.length, nameMatches };
+		const { matchedTerms, nameMatches } = countMatches(queryTerms, termsOfSkill(skill));
+		return { skill, score: matchedTerms + nameMatches * 2, matchedTerms, nameMatches };
 	}).filter((match) => match.matchedTerms > 0)
 		.sort((left, right) => right.score - left.score || left.skill.name.localeCompare(right.skill.name));
 }
@@ -94,11 +106,15 @@ function autoloadWords(prompt: string) {
 export function findAutoloadSkill<T extends SkillInfo>(prompt: string, skills: readonly T[]) {
 	if (isExplicitSkillInvocation(prompt) || prompt.trimStart().startsWith("/")) return undefined;
 	const words = autoloadWords(prompt);
-	const windows = words.map((_word, index) => words.slice(index, index + AUTOLOAD_WINDOW).join(" "));
+	const windows = words.map((_word, index) => termsOfQuery(words.slice(index, index + AUTOLOAD_WINDOW).join(" ")));
 	// Description words alone ("config", "file", "fix") match too many prompts; name words tie the prompt to the skill.
 	const nameWords = words.length > AUTOLOAD_SHORT_PROMPT ? 2 : 1;
 	const tied = (match: { matchedTerms: number; nameMatches: number }) => match.matchedTerms >= 2 && match.nameMatches >= nameWords;
-	return matchSkills(prompt, skills).find((candidate) => tied(candidate) && windows.some((window) => matchSkills(window, [candidate.skill]).some(tied)));
+	return matchSkills(prompt, skills).find((candidate) => {
+		if (!tied(candidate)) return false;
+		const terms = termsOfSkill(candidate.skill);
+		return windows.some((window) => tied(countMatches(window, terms)));
+	});
 }
 
 export function stripFrontmatter(content: string) {
