@@ -321,7 +321,9 @@ export class ConfigView {
 		const tabs = this.tabs.map((tab, index) => index === this.index ? theme.bold(theme.fg("accent", `[${tab.title}]`)) : theme.fg("dim", ` ${tab.title} `)).join(" ");
 		const tab = this.tabs[this.index];
 		const [line] = this.border.render(width);
-		return [line, truncateToWidth(tabs, width), ...wrapTextWithAnsi(theme.fg("dim", tab.hint), width), "", ...(tab.items.length ? this.list.render(width) : [tab.empty]), line];
+		// Pi throws on a line wider than the terminal; neither the empty text nor SettingsList fits a very narrow one.
+		return [line, tabs, ...wrapTextWithAnsi(theme.fg("dim", tab.hint), width), "", ...(tab.items.length ? this.list.render(width) : [tab.empty]), line]
+			.map((text) => truncateToWidth(text, width));
 	}
 
 	invalidate() { this.list.invalidate(); }

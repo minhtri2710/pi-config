@@ -4,6 +4,7 @@ import { lstat, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { initTheme } from "@earendil-works/pi-coding-agent";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import * as config from "../extensions/config.ts";
 
 initTheme();
@@ -306,6 +307,15 @@ test("the screen renders with Pi's own Theme, whose methods need their object", 
 	assert.equal(theme.constructor.name, "Theme");
 	const view = new config.ConfigView([{ title: "Tools", items: [], toggle() {}, hint: "Hint", empty: "No tools" }], { requestRender() {}, done() {}, notify() {}, theme });
 	assert.match(plain(view.render(80)), /\[Tools\]/);
+});
+
+test("no line is wider than a narrow terminal", () => {
+	const items = [{ label: "notes", description: "Take notes", enabled: true }];
+	const view = new config.ConfigView([{ title: "Skills", items, toggle() {}, hint: "Hint", empty: "" }, { title: "MCP", items: [], toggle() {}, hint: "Hint", empty: "No MCP servers" }], { requestRender() {}, done() {}, notify() {} });
+	for (const tab of ["Skills", "MCP"]) {
+		for (const width of [1, 2, 3, 10]) assert.ok(view.render(width).every((line) => visibleWidth(line) <= width), tab + " at " + width);
+		view.handleInput("\t");
+	}
 });
 
 test("a long tab shows ten rows like /settings and scrolls with the selection", () => {
