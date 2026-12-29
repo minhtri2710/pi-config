@@ -90,13 +90,18 @@ function serial<T>(key: unknown, task: () => Promise<T>): Promise<T> {
 const settingsFile = (item: ResourceItem, { cwd, agentDir }: Pick<Where, "cwd" | "agentDir">) => item.metadata.scope === "project" ? join(resolve(cwd), CONFIG_DIR_NAME, "settings.json") : join(resolve(agentDir), "settings.json");
 
 /**
- * Enables or disables one skill or extension the way `pi config` does: a `+path` or `-path` entry in the settings that
- * declare it, top-level or in its package's filter.
+ * Enables or disables one skill or extension, then reads it back in the same queue turn. Resolves with the state Pi
+ * applies, so a filter Pi ignores shows as such instead of a false "off".
  */
-export function toggleResource(settingsManager: SettingsManager, item: ResourceItem, enabled: boolean, where: Pick<Where, "cwd" | "agentDir">) {
-	return serial(settingsFile(item, where), () => writeResource(settingsManager, item, enabled, where));
+export function toggleResource(settingsManager: SettingsManager, item: ResourceItem, enabled: boolean, where: Where) {
+	return serial(settingsFile(item, where), async () => {
+		await writeResource(settingsManager, item, enabled, where);
+		const fresh = await loadResources(where);
+		return fresh[item.type].find((other) => other.path === item.path)?.enabled ?? enabled;
+	});
 }
 
+/** Writes the toggle the way `pi config` does: a `+path` or `-path` entry in the settings that declare the item, top-level or in its package's filter. */
 async function writeResource(settingsManager: SettingsManager, item: ResourceItem, enabled: boolean, { cwd, agentDir }: Pick<Where, "cwd" | "agentDir">) {
 	const project = item.metadata.scope === "project";
 	// Reread the files, so a change made since /config opened is kept; a file that does not parse is reported on every toggle.
@@ -347,13 +352,8 @@ export default function config(pi: ExtensionAPI) {
 			}
 			const [resources, servers] = loaded;
 			let reload = false;
-			// A resource toggle is read back from Pi in the same queue turn, so a filter Pi ignores shows as such instead of a false "off".
 			const resource = async (item: ResourceItem, enabled: boolean) => {
-				const fresh = await serial(settingsFile(item, where), async () => {
-					await writeResource(resources.settingsManager, item, enabled, where);
-					return loadResources(where);
-				});
-				const actual = fresh[item.type].find((other) => other.path === item.path)?.enabled ?? enabled;
+				const actual = await toggleResource(resources.settingsManager, item, enabled, where);
 				if (actual !== item.enabled) reload = true;
 				return actual;
 			};
