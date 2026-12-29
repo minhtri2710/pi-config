@@ -153,7 +153,7 @@ async function writeResource(settingsManager: SettingsManager, item: ResourceIte
 const sanitizeText = (text: string) => stripTerminalSequences(text).replace(/[\r\n\t]+/g, " ").replace(/[\u0000-\u001f\u007f-\u009f\p{Cf}]/gu, "");
 
 // A parse error can quote a credential from the file, so only the file is named.
-type McpServer = { enabled?: boolean; url?: string; command?: string; args?: unknown; type?: string };
+type McpServer = { enabled?: boolean; url?: unknown; command?: unknown; args?: unknown; type?: unknown };
 function parseMcp(file: string, text: string): { mcpServers?: Record<string, McpServer | undefined> } {
 	let parsed: unknown;
 	try { parsed = JSON.parse(text.replace(/^\uFEFF/, "")); } catch { throw new Error(`${file} is not valid JSON`); }
@@ -184,7 +184,9 @@ export async function loadMcp(where: Where) {
 			// Only an object is a server; Pi's loader skips the rest.
 			if (!server || typeof server !== "object" || Array.isArray(server)) continue;
 			const isOverride = server.command === undefined && server.url === undefined && server.type === undefined;
-			const target = server.url ?? [server.command, ...(Array.isArray(server.args) ? server.args : [])].filter(Boolean).join(" ");
+			// Only strings are shown: the file may hold any value, and joining an object can throw.
+			const target = (typeof server.url === "string" ? [server.url] : [server.command, ...(Array.isArray(server.args) ? server.args : [])])
+				.filter((part) => typeof part === "string" && part).join(" ");
 			let enabled: boolean;
 			if (fileIndex === 0) {
 				enabled = server.enabled !== false;

@@ -335,6 +335,16 @@ test("a project override inherits a disabled global MCP server, and a malformed 
 	}
 });
 
+test("an MCP server with a non-string url or argument is still listed", async () => {
+	const { agentDir, where, cleanup } = await fixture();
+	try {
+		await writeFile(join(agentDir, "mcp.json"), JSON.stringify({ mcpServers: { web: { url: { toString: 1 } }, local: { command: "uvx", args: [{ toString: 1 }, "tool"] } } }));
+		assert.deepEqual((await config.loadMcp(where)).map((item) => [item.name, item.description]), [["web", "(user)"], ["local", "uvx tool (user)"]]);
+	} finally {
+		await cleanup();
+	}
+});
+
 test("a rejected toggle with a non-Error value is reported safely", async () => {
 	const item = { label: "x", enabled: true };
 	const notes: string[] = [];
