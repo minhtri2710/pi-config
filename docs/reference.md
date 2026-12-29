@@ -20,13 +20,15 @@ The user-wide `mcp.json` is in Pi's agent folder, so it follows `PI_CODING_AGENT
 
 At the start of a message, `/` opens Pi's own command menu. Later in a message, type ` /` and part of a name to filter skill names, then pick one to insert `/skill:name`.
 
-A `/skill:name` written after ordinary text is expanded as if it began the message, and so is one after a leading `/skill:name`, which Pi expands itself. A message that starts with any other `/` command is left to Pi: no `/skill:` mention in it is expanded.
+A `/skill:name` written after ordinary text is expanded as if it began the message, and so is one after a leading `/skill:name`, which Pi expands itself. A token inside a fenced code block stays as written. A message that starts with any other `/` command is left to Pi: no `/skill:` mention in it is expanded.
 
 Skills with `disable-model-invocation: true` are excluded from model-facing skill lists, but remain available for explicit `/skill:name` calls.
 
 ## Search and automatic loading
 
-When the catalog is hidden, Pi can call `skill_search` with `queries`, a list of phrasings or skill names, to match installed skill names and descriptions and load `SKILL.md` content. Each query is ranked on its own and the results merge rank by rank, so every query keeps its best match; a skill several queries match appears once.
+When the catalog is hidden, Pi can call `skill_search` with `queries`, a list of phrasings or skill names, to match installed skill names and descriptions and load `SKILL.md` content. Each query is ranked on its own and the results merge rank by rank, so every query keeps its best match; a skill several queries match appears once. A search returns at most eight matches, or one for each query when more queries than that have different best matches.
+
+Instead of `queries`, `skill` (an exact name) reads one skill. With it, `reference` reads one of the Markdown files listed from the skill's `references` folder, and `offset` continues a cut page.
 
 Each match returns its name, description and `filePath`; a caller that gets only the structured matches (as from code mode) reads the chosen skill's `filePath`. A normal prompt that names a skill closely enough (see below) also loads the top matching skill as a hidden session message.
 
@@ -44,4 +46,4 @@ It registers through pi-durable-shared's worker-extension registry and is withdr
 
 ## Working on pi-config
 
-Run `npm install --legacy-peer-deps`, then `npm run typecheck` and `npm test`.
+Run `npm install --legacy-peer-deps`, then `npm run typecheck` and `npm test`. `npm test` needs [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`).
