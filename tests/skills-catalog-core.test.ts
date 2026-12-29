@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import { expandSkillTokens, findAutoloadSkill, getAutoloadedSkills, getLastState, isExplicitSkillInvocation, loadSkill, matchSkills, stripFrontmatter } from "../extensions/skills-catalog-core.ts";
+import { expandSkillTokens, findAutoloadSkill, getAutoloadedSkills, getLastState, loadSkill, matchSkills, stripFrontmatter } from "../extensions/skills-catalog-core.ts";
 
 const skills = [
 	{ name: "frontend-design", description: "Design polished responsive frontend interfaces" },
@@ -58,8 +58,6 @@ test("skill matching ranks name hits and avoids generic one-word autoloads", () 
 	assert.equal(findAutoloadSkill("/skills list security audit", skills), undefined);
 	assert.equal(findAutoloadSkill("/skill:security-audit", skills), undefined);
 	assert.equal(findAutoloadSkill('<skill name="security-audit">body</skill>\n\nAudit code', skills), undefined);
-	assert.equal(isExplicitSkillInvocation("/skill:security-audit"), true);
-	assert.equal(isExplicitSkillInvocation("audit security vulnerabilities"), false);
 });
 
 test("scattered words, paths and fenced blocks autoload nothing; a skill asked for by name still loads", () => {
@@ -180,7 +178,6 @@ test("a /skill:name in the middle of a message inserts that skill once; a leadin
 		assert.equal(await expandSkillTokens("a /skill:missing b", skills), undefined);
 		assert.equal(await expandSkillTokens("a/skill:audit b", skills), undefined);
 		assert.equal(await expandSkillTokens("plain text", skills), undefined);
-		assert.equal(isExplicitSkillInvocation("do this /skill:audit"), true);
 		assert.equal(findAutoloadSkill("security audit /skill:security-audit", [{ name: "security-audit", description: "Audit security" }]), undefined);
 	} finally {
 		await rm(directory, { recursive: true, force: true });

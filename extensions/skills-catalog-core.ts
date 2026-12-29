@@ -72,7 +72,7 @@ export function matchSkills<T extends SkillInfo>(query: string, skills: readonly
 }
 
 /** A `/skill:name` anywhere in the prompt (see expandSkillTokens), or a skill block Pi or this extension already inserted. */
-export function isExplicitSkillInvocation(prompt: string) {
+function isExplicitSkillInvocation(prompt: string) {
 	return prompt.matchAll(SKILL_TOKEN).next().done === false || prompt.includes('<skill name="');
 }
 
