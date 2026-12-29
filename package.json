@@ -6,6 +6,11 @@
     "pi-package"
   ],
   "license": "MIT",
+  "files": [
+    "index.ts",
+    "extensions",
+    "docs/reference.md"
+  ],
   "engines": {
     "node": ">=22.18.0"
   },
