@@ -50,18 +50,20 @@ function singulars(term: string) {
 
 export function matchSkills<T extends SkillInfo>(query: string, skills: readonly T[]) {
 	// A single letter says nothing about which skill is meant; two letters may (ui, qa, pr).
-	const queryTerms = new Map<string, string[]>();
+	const queryTerms: string[][] = [], known = new Set<string>();
 	for (const term of tokenize(query)) {
 		if (term.length < 2 || STOP_WORDS.has(term)) continue;
 		// "form" and "forms" are one term, so a query naming both does not count twice.
 		const spellings = singulars(term);
-		if (![...queryTerms.values()].some((known) => known.some((spelling) => spellings.includes(spelling)))) queryTerms.set(term, spellings);
+		if (spellings.some((spelling) => known.has(spelling))) continue;
+		queryTerms.push(spellings);
+		for (const spelling of spellings) known.add(spelling);
 	}
-	if (queryTerms.size === 0) return [];
+	if (queryTerms.length === 0) return [];
 	return skills.map((skill) => {
 		const nameTerms = new Set(tokenize(skill.name).flatMap(singulars));
 		const descriptionTerms = new Set(tokenize(skill.description).flatMap(singulars));
-		const matchedTerms = [...queryTerms.values()].filter((spellings) => spellings.some((term) => nameTerms.has(term) || descriptionTerms.has(term)));
+		const matchedTerms = queryTerms.filter((spellings) => spellings.some((term) => nameTerms.has(term) || descriptionTerms.has(term)));
 		const nameMatches = matchedTerms.filter((spellings) => spellings.some((term) => nameTerms.has(term))).length;
 		const score = matchedTerms.length + nameMatches * 2;
 		return { skill, score, matchedTerms: matchedTerms.length, nameMatches };

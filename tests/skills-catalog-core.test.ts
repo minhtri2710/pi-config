@@ -33,6 +33,14 @@ test("a two-letter name and a plural match a skill, whichever side has the plura
 	assert.equal(matchSkills("form forms", catalog)[0]!.matchedTerms, 1);
 });
 
+test("a long pasted prompt is matched in time that grows with its length, not its square", () => {
+	const prompt = Array.from({ length: 40_000 }, (_, index) => "w" + index.toString(36)).join(" ") + " security audit";
+	const started = process.cpuUsage();
+	assert.equal(matchSkills(prompt, skills)[0]?.skill.name, "security-audit");
+	// CPU time, so a loaded machine does not count. Linear is well under a second; comparing every word with every earlier one takes most of a minute.
+	assert.ok(process.cpuUsage(started).user < 10_000_000);
+});
+
 test("small words do not match a skill, a real two-term match still does", () => {
 	const git = [{ name: "git-commit", description: "Commit staged changes in git with a good message" }];
 	// "commit" is a name hit; the small word "in" also appears in the description but must not count as a second term.
