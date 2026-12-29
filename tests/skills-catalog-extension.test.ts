@@ -420,8 +420,8 @@ test("a very long word of slashes does not stall autocomplete", async () => {
 	const line = "/".repeat(100_000) + " x";
 	const started = process.cpuUsage();
 	assert.equal(await autocomplete.getSuggestions([line], 0, line.length, { signal: new AbortController().signal }), null);
-	// CPU time, so a loaded machine does not count. One pass takes milliseconds; a rescan from every slash takes about 20 s.
-	assert.ok(process.cpuUsage(started).user < 5_000_000);
+	// CPU time, so a loaded machine does not count. One pass takes milliseconds; a rescan from every slash takes several seconds.
+	assert.ok(process.cpuUsage(started).user < 1_000_000);
 });
 
 test("a non-TUI session_start adds no autocomplete", async () => {

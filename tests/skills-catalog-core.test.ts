@@ -37,8 +37,8 @@ test("a long pasted prompt is matched in time that grows with its length, not it
 	const prompt = Array.from({ length: 40_000 }, (_, index) => "w" + index.toString(36)).join(" ") + " security audit";
 	const started = process.cpuUsage();
 	assert.equal(matchSkills(prompt, skills)[0]?.skill.name, "security-audit");
-	// CPU time, so a loaded machine does not count. Linear is well under a second; comparing every word with every earlier one takes most of a minute.
-	assert.ok(process.cpuUsage(started).user < 10_000_000);
+	// CPU time, so a loaded machine does not count. Linear takes well under a second; comparing every word with every earlier one takes 7 s or more.
+	assert.ok(process.cpuUsage(started).user < 2_000_000);
 });
 
 test("a long prompt is checked against many tied skills without reading each description again for every word", () => {
