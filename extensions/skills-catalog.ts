@@ -26,11 +26,12 @@ const isAutocompleteEditor = (editor: EditorComponent): editor is AutocompleteEd
 		method) => typeof (editor as unknown as Record<string, unknown>)[method] === "function");
 
 function findSlashToken(text: string) {
-	const token = text.match(/\/[^\s]*$/u)?.[0];
-	if (!token) return undefined;
-	const index = text.length - token.length;
-	if (index > 0 && !/[\s([{<]/u.test(text[index - 1])) return undefined;
-	return { token, index };
+	// The first "/" of the last word; a regex anchored only at the end would rescan the word from every "/".
+	let start = text.length;
+	while (start > 0 && !/\s/u.test(text[start - 1])) start--;
+	const index = text.indexOf("/", start);
+	if (index < 0 || (index > 0 && !/[\s([{<]/u.test(text[index - 1]))) return undefined;
+	return { token: text.slice(index), index };
 }
 
 function installSkillsAutocompleteEditor(ui: ExtensionUIContext, sessionManager: ExtensionContext["sessionManager"]) {

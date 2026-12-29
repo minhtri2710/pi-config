@@ -408,6 +408,20 @@ async function indexedSkill(directory: string) {
 	return { handlers, registrations };
 }
 
+test("a very long word of slashes does not stall autocomplete", async () => {
+	const { pi, handlers } = createFakePi();
+	skillsCatalog(pi);
+	const providers: any[] = [];
+	const ctx: any = { sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui: { addAutocompleteProvider: (factory: any) => providers.push(factory), getEditorComponent: () => undefined, setEditorComponent() {} } };
+	await handlers.get("session_start")![0]({ type: "session_start", reason: "startup" }, ctx);
+	const autocomplete = providers[0]({ getSuggestions: async () => null, applyCompletion: () => ({}) });
+	const line = "/".repeat(100_000) + " x";
+	const started = process.cpuUsage();
+	assert.equal(await autocomplete.getSuggestions([line], 0, line.length, { signal: new AbortController().signal }), null);
+	// CPU time, so a loaded machine does not count. One pass takes milliseconds; a rescan from every slash takes about 20 s.
+	assert.ok(process.cpuUsage(started).user < 5_000_000);
+});
+
 test("a non-TUI session_start adds no autocomplete", async () => {
 	const { pi, handlers } = createFakePi();
 	skillsCatalog(pi);
