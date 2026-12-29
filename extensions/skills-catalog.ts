@@ -128,7 +128,7 @@ export default function skillsCatalog(pi: ExtensionAPI) {
 		workerSkills.offer();
 		restoreState(ctx);
 		if (autocompleteEditorInstalled) return;
-		if ((ctx.mode !== undefined && ctx.mode !== "tui") || (ctx as { hasUI?: boolean }).hasUI === false || !ctx.ui?.addAutocompleteProvider) return;
+		if (ctx.mode !== "tui") return;
 		ctx.ui.addAutocompleteProvider((current) => ({
 			...current,
 			async getSuggestions(lines, cursorLine, cursorCol, options) {

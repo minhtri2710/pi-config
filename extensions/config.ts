@@ -371,12 +371,12 @@ export default function config(pi: ExtensionAPI) {
 			// A toggle shows at once but saves after; one closed mid-save still counts.
 			await Promise.all(view?.saving ?? []);
 			if (!reload) return;
-			const busy = typeof ctx.isIdle === "function" && !ctx.isIdle();
-			if (busy) ctx.ui.setStatus?.("pi-config", "Waiting for current turn to finish before reloading...");
+			const busy = !ctx.isIdle();
+			if (busy) ctx.ui.setStatus("pi-config", "Waiting for current turn to finish before reloading...");
 			try {
 				await ctx.waitForIdle();
 			} finally {
-				if (busy) ctx.ui.setStatus?.("pi-config", undefined);
+				if (busy) ctx.ui.setStatus("pi-config", undefined);
 			}
 			await ctx.reload();
 		},

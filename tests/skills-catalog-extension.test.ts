@@ -55,6 +55,7 @@ test("catalog hides metadata but keeps explicit slash commands and search", asyn
 		};
 		const branch: any[] = [];
 		const ctx: any = {
+			mode: "tui",
 			cwd: directory,
 			sessionManager: { getBranch: () => branch, buildContextEntries: () => branch },
 			ui: {
@@ -215,6 +216,7 @@ test("skill commands found after session_start are offered, whatever the case of
 	skillsCatalog(pi);
 	const providers: any[] = [];
 	const ctx: any = {
+		mode: "tui",
 		sessionManager: { getBranch: () => [], buildContextEntries: () => [] },
 		ui: { addAutocompleteProvider: (factory: any) => providers.push(factory), getEditorComponent: () => undefined, setEditorComponent() {} },
 	};
@@ -299,7 +301,7 @@ test("skill completion preserves closing punctuation after a mid-token replaceme
 	const { pi, handlers } = createFakePi();
 	skillsCatalog(pi);
 	const providers: any[] = [];
-	const ctx: any = { sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui: { addAutocompleteProvider: (factory: any) => providers.push(factory), getEditorComponent: () => undefined, setEditorComponent() {} } };
+	const ctx: any = { mode: "tui", sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui: { addAutocompleteProvider: (factory: any) => providers.push(factory), getEditorComponent: () => undefined, setEditorComponent() {} } };
 	await handlers.get("session_start")![0]({ type: "session_start", reason: "startup" }, ctx);
 	const autocomplete = providers[0]({ getSuggestions: async () => null, applyCompletion: () => ({}) });
 	const line = "review (/sec) now", cursor = line.indexOf(")");
@@ -315,7 +317,7 @@ test("the autocomplete editor hook leaves an editor without Pi's autocomplete me
 	let plainText = "";
 	const plainEditor = { handleInput(data: string) { plainText += data; }, getText: () => plainText };
 	const ui: any = { addAutocompleteProvider() {}, getEditorComponent: () => () => plainEditor, setEditorComponent: (next: any) => { factory = next; } };
-	await handlers.get("session_start")![0]({ type: "session_start", reason: "startup" }, { sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui });
+	await handlers.get("session_start")![0]({ type: "session_start", reason: "startup" }, { mode: "tui", sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui });
 	const editor = factory({}, {}, {});
 	assert.equal(editor, plainEditor);
 	editor.handleInput("/");
@@ -332,7 +334,7 @@ test("the autocomplete editor hook opens the menu for a slash at the start of a 
 			getText: () => text, getCursor: () => ({ line, col: text.length - (line === 1 ? "first".length : 0) }), getLines: () => line ? ["first", text.slice("first".length)] : [text], isShowingAutocomplete: () => false, tryTriggerAutocomplete: () => { triggered++; },
 		};
 		const ui: any = { addAutocompleteProvider() {}, getEditorComponent: () => () => editor, setEditorComponent: (next: any) => { factory = next; } };
-		await handlers.get("session_start")![0]({ type: "session_start", reason: "startup" }, { sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui });
+		await handlers.get("session_start")![0]({ type: "session_start", reason: "startup" }, { mode: "tui", sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui });
 		const wrapped = factory({}, {}, {});
 		if (line === 1) text = "first";
 		wrapped.handleInput("/");
@@ -348,7 +350,7 @@ test("the editor installed at any session start recalls the session's prompts wi
 		skillsCatalog(pi);
 		let factory: any;
 		const ui: any = { addAutocompleteProvider() {}, getEditorComponent: () => existing, setEditorComponent: (next: any) => { factory = next; } };
-		await handlers.get("session_start")![0]({ type: "session_start", reason: "reload" }, { sessionManager, ui });
+		await handlers.get("session_start")![0]({ type: "session_start", reason: "reload" }, { mode: "tui", sessionManager, ui });
 		return factory({ terminal: { rows: 24 }, requestRender() {} }, { borderColor: (value: string) => value, selectList: {} }, new KeybindingsManager(TUI_KEYBINDINGS));
 	};
 	const recalled = (editor: any) => Array.from({ length: 4 }, () => { editor.handleInput("\u001b[A"); return editor.getText(); });
@@ -386,7 +388,7 @@ test("a stored user message without content, or a text part without text, is ski
 		skillsCatalog(pi);
 		let factory: any;
 		const ui: any = { addAutocompleteProvider() {}, getEditorComponent: () => undefined, setEditorComponent: (next: any) => { factory = next; } };
-		await handlers.get("session_start")![0]({ type: "session_start", reason: "resume" }, { sessionManager: SessionManager.open(file), ui });
+		await handlers.get("session_start")![0]({ type: "session_start", reason: "resume" }, { mode: "tui", sessionManager: SessionManager.open(file), ui });
 		const editor = factory({ terminal: { rows: 24 }, requestRender() {} }, { borderColor: (value: string) => value, selectList: {} }, new KeybindingsManager(TUI_KEYBINDINGS));
 		assert.deepEqual(Array.from({ length: 3 }, () => { editor.handleInput("\u001b[A"); return editor.getText(); }), ["second", "first", "first"]);
 	} finally {
@@ -412,7 +414,7 @@ test("a very long word of slashes does not stall autocomplete", async () => {
 	const { pi, handlers } = createFakePi();
 	skillsCatalog(pi);
 	const providers: any[] = [];
-	const ctx: any = { sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui: { addAutocompleteProvider: (factory: any) => providers.push(factory), getEditorComponent: () => undefined, setEditorComponent() {} } };
+	const ctx: any = { mode: "tui", sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui: { addAutocompleteProvider: (factory: any) => providers.push(factory), getEditorComponent: () => undefined, setEditorComponent() {} } };
 	await handlers.get("session_start")![0]({ type: "session_start", reason: "startup" }, ctx);
 	const autocomplete = providers[0]({ getSuggestions: async () => null, applyCompletion: () => ({}) });
 	const line = "/".repeat(100_000) + " x";
@@ -555,7 +557,7 @@ test("session_shutdown resets autocompleteEditorInstalled so a subsequent sessio
 		getEditorComponent: () => undefined,
 		setEditorComponent() {},
 	};
-	const ctx: any = { sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui };
+	const ctx: any = { mode: "tui", sessionManager: { getBranch: () => [], buildContextEntries: () => [] }, ui };
 	await handlers.get("session_start")![0]({ type: "session_start", reason: "startup" }, ctx);
 	await handlers.get("session_start")![0]({ type: "session_start", reason: "resume" }, ctx);
 	assert.equal(installs, 1);

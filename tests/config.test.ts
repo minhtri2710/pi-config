@@ -248,7 +248,7 @@ test("/config shows tabs, toggles the selected item, reports a failed save and r
 	try {
 		const ctx: any = {
 			mode: "tui", cwd: where.cwd, isProjectTrusted: () => false,
-			waitForIdle: async () => {}, reload: async () => { reloaded++; },
+			isIdle: () => true, waitForIdle: async () => {}, reload: async () => { reloaded++; },
 			ui: {
 				notify: (message: string, level: string) => notes.push([level, message]),
 				custom: async (factory: any) => {
@@ -441,7 +441,7 @@ test("/config runs toggleResource write and follow-up loadResources in one seria
 			process.env.PI_CODING_AGENT_DIR = where.agentDir;
 			const ctx: any = {
 				mode: "tui", cwd: where.cwd, isProjectTrusted: () => false,
-				waitForIdle: async () => {}, reload: async () => {},
+				isIdle: () => true, waitForIdle: async () => {}, reload: async () => {},
 				ui: {
 					notify: () => {},
 					custom: async (factory: any) => {
